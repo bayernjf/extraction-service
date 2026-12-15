@@ -21,6 +21,8 @@
     <langchain4j.beta.version>1.25.0-beta35</langchain4j.beta.version>
 
     <mu-server.version>2.4.9</mu-server.version>
+    <mu-swagger.version>0.1.2</mu-swagger.version>
+    <swagger-ui.version>5.36.0</swagger-ui.version>
     <jackson.version>2.23.1</jackson.version>
     <slf4j.version>2.0.20</slf4j.version>
     <junit.version>6.1.3</junit.version>
@@ -34,6 +36,21 @@
         <version>${langchain4j.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- 统一 Jackson 全家桶版本：mu-swagger 的 swagger-core 带 2.19.2（dataformat-yaml / datatype-jsr310），
+           LangChain4j 带 2.23.0，这里统一拉到 2.23.1，避免 Jackson 2.x 各模块版本不一致 -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- swagger-jaxrs2 带 snakeyaml 2.3，而 jackson-dataformat-yaml 2.23.1 按 2.5 编译，统一到 2.5 -->
+      <dependency>
+        <groupId>org.yaml</groupId>
+        <artifactId>snakeyaml</artifactId>
+        <version>2.5</version>
       </dependency>
       <!-- mu-server 2.4.9 声明的是 slf4j-api 1.7.36；LangChain4j 用 2.0.20。
            这里统一锁定 2.0.20，避免 1.7 API 配 2.x 日志实现导致不打印日志 -->
@@ -51,6 +68,20 @@
       <groupId>io.muserver</groupId>
       <artifactId>mu-server</artifactId>
       <version>${mu-server.version}</version>
+    </dependency>
+
+    <!-- OpenAPI 文档：用 Swagger 注解生成 /openapi.json、/openapi.yaml（mu-swagger 的 mu-server 是 provided，不会拉 2.2.0） -->
+    <dependency>
+      <groupId>io.muserver</groupId>
+      <artifactId>mu-swagger</artifactId>
+      <version>${mu-swagger.version}</version>
+    </dependency>
+
+    <!-- Swagger UI 页面静态资源：classpath 下的 META-INF/resources/webjars/swagger-ui/<ver>，用 ResourceHandlerBuilder 托管 -->
+    <dependency>
+      <groupId>org.webjars</groupId>
+      <artifactId>swagger-ui</artifactId>
+      <version>${swagger-ui.version}</version>
     </dependency>
 
     <!-- JSON 绑定：Jackson 的 Jakarta-RS Provider（与 LangChain4j 的 Jackson 2.23 对齐） -->
