@@ -1,8 +1,15 @@
 package dev.bayjf.extraction;
 
 import com.fasterxml.jackson.jakarta.rs.json.JacksonJsonProvider;
+import dev.bayjf.extraction.agent.ExtractionAgent;
+import dev.bayjf.extraction.config.LlmConfig;
 import dev.bayjf.extraction.resource.EchoResource;
+import dev.bayjf.extraction.resource.ExtractionResource;
 import dev.bayjf.extraction.resource.HealthResource;
+import dev.bayjf.extraction.service.ExtractionService;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.service.AiServices;
 import io.muserver.ContextHandlerBuilder;
 import io.muserver.Method;
 import io.muserver.MuServer;
@@ -51,6 +58,7 @@ public final class ExtractionApplication {
     static MuServer start(int port) throws Exception {
         HealthResource healthResource = new HealthResource();
         EchoResource echoResource = new EchoResource();
+        ExtractionResource extractionResource = new ExtractionResource(buildExtractionService(LlmConfig.fromEnv()));
 
         OpenAPI openApi = new OpenAPI().info(new Info()
                 .title("extraction-service API")
@@ -59,11 +67,12 @@ public final class ExtractionApplication {
 
         MuOpenApiResource openApiResource = MuOpenApiResourceBuilder.muOpenApiResource()
                 .withOpenApi(openApi)
-                .withResources(List.of(healthResource, echoResource))
+                .withResources(List.of(healthResource, echoResource, extractionResource))
                 .build();
 
         JacksonJsonProvider jsonProvider = new JacksonJsonProvider();
-        RestHandlerBuilder rest = RestHandlerBuilder.restHandler(healthResource, echoResource, openApiResource)
+        RestHandlerBuilder rest = RestHandlerBuilder.restHandler(
+                        healthResource, echoResource, extractionResource, openApiResource)
                 .addCustomReader(jsonProvider)
                 .addCustomWriter(jsonProvider);
 
@@ -91,6 +100,27 @@ public final class ExtractionApplication {
                         .addHandler(ResourceHandlerBuilder.classpathHandler(SWAGGER_UI_CLASSPATH).build())
                         .build())
                 .start();
+    }
+
+    /** 配置了 EXTRACTION_LLM_API_KEY 才构建 ChatModel / Agent；否则返回 null（/api/extract 返回 503） */
+    private static ExtractionService buildExtractionService(LlmConfig config) {
+        if (!config.isConfigured()) {
+            log.warn("LLM 未配置（缺少环境变量 {}），/api/extract 将返回 503", LlmConfig.ENV_API_KEY);
+            return null;
+        }
+        ChatModel chatModel = OpenAiChatModel.builder()
+                .baseUrl(config.baseUrl())
+                .apiKey(config.apiKey())
+                .modelName(config.modelName())
+                .timeout(config.timeout())
+                .maxRetries(config.maxRetries())
+                .build();
+        ExtractionAgent agent = AiServices.builder(ExtractionAgent.class)
+                .chatModel(chatModel)
+                .build();
+        log.info("LLM 已配置: baseUrl={}, model={}, timeout={}",
+                config.baseUrl(), config.modelName(), config.timeout());
+        return new ExtractionService(agent, config.modelName());
     }
 
     private static int resolvePort() {
