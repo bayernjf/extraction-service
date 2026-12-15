@@ -144,6 +144,15 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.7.0</version>
       </plugin>
+      <!-- mvn compile exec:java 直接启动本地服务 -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.8.0</version>
+        <configuration>
+          <mainClass>dev.bayjf.extraction.ExtractionApplication</mainClass>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>
