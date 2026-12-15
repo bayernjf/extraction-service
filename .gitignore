@@ -35,3 +35,6 @@ application-local.properties
 # ---- Logs ----
 logs/
 *.log
+
+# ---- Local notes (个人学习笔记，不入库) ----
+notes/
